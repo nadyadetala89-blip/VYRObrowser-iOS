@@ -1,0 +1,27 @@
+name: Build IPA
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build without signing
+        run: |
+          xcodebuild -project VYRObrowser.xcodeproj -scheme VYRObrowser -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/VYRObrowser.app Payload/
+          zip -qr VYRObrowser.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VYRObrowser-ipa
+          path: VYRObrowser.ipa
